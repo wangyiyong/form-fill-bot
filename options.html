@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Form Filler 设置</title>
+    <link rel="stylesheet" href="src/css/options.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Form Filler 设置</h1>
+            <p class="subtitle">配置您的智能表单填写助手</p>
+        </header>
+
+        <main>
+            <section class="setting-group">
+                <h2>API 配置</h2>
+                <div class="form-group">
+                    <label for="apiKey">DeepSeek API 密钥</label>
+                    <input type="password" id="apiKey" placeholder="请输入您的 DeepSeek API 密钥">
+                    <button type="button" id="toggleApiKey" class="toggle-btn">👁️</button>
+                    <small class="help-text">
+                        API 密钥将被安全存储在您的浏览器中，不会上传到任何服务器。
+                        您可以在 <a href="https://platform.deepseek.com/" target="_blank">DeepSeek 平台</a> 获取 API 密钥。
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="apiModel">模型选择</label>
+                    <select id="apiModel">
+                        <option value="deepseek-chat">DeepSeek Chat（推荐）</option>
+                        <option value="deepseek-coder">DeepSeek Coder</option>
+                    </select>
+                    <small class="help-text">选择用于分析表单的 AI 模型。</small>
+                </div>
+            </section>
+
+            <section class="setting-group">
+                <h2>功能设置</h2>
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="autoDetectForms" checked>
+                        <span class="checkmark"></span>
+                        自动检测页面表单
+                    </label>
+                    <small class="help-text">在打开页面时自动检测并高亮表单。</small>
+                </div>
+
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="enableAnimations" checked>
+                        <span class="checkmark"></span>
+                        启用动画效果
+                    </label>
+                    <small class="help-text">启用界面动画效果以获得更好的用户体验。</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="timeoutSeconds">API 超时时间（秒）</label>
+                    <input type="number" id="timeoutSeconds" min="5" max="60" value="30">
+                    <small class="help-text">API 请求的超时时间，范围 5-60 秒。</small>
+                </div>
+            </section>
+
+            <section class="setting-group">
+                <h2>使用说明</h2>
+                <div class="instructions">
+                    <ol>
+                        <li>配置您的 DeepSeek API 密钥</li>
+                        <li>在任意包含表单的网页上点击插件图标</li>
+                        <li>在弹出的输入框中粘贴或输入包含表单信息的文本</li>
+                        <li>点击"选择表单"按钮</li>
+                        <li>点击要填写的表单，AI 将自动分析并填写</li>
+                    </ol>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="actions">
+                <button type="button" id="saveBtn" class="btn btn-primary">保存设置</button>
+                <button type="button" id="resetBtn" class="btn btn-secondary">重置默认</button>
+            </div>
+            <div id="status" class="status"></div>
+        </footer>
+    </div>
+
+    <script src="src/js/options.js"></script>
+</body>
+</html>

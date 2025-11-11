@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试表单 - AI Form Filler</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .form-section h2 {
+            color: #555;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 500;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="number"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .radio-group,
+        .checkbox-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .radio-item,
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button[type="submit"] {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button[type="submit"]:hover {
+            transform: translateY(-2px);
+        }
+        .test-data {
+            background: #e8f4fd;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .test-data h3 {
+            color: #0c5460;
+            margin-bottom: 10px;
+        }
+        .test-data pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 AI Form Filler 测试页面</h1>
+
+        <div class="test-data">
+            <h3>📝 测试数据（点击复制）</h3>
+            <pre onclick="copyText(this)" style="cursor: pointer;">姓名：张三
+电话：13800138000
+邮箱：zhangsan@example.com
+年龄：28
+生日：1995-06-15
+地址：北京市朝阳区建国门外大街1号
+城市：北京
+省份：北京
+邮编：100020
+公司：ABC科技有限公司
+职位：软件工程师
+网站：https://zhangsan.dev
+备注：这是一位经验丰富的全栈开发工程师，擅长前端和后端开发</pre>
+        </div>
+
+        <!-- 基本信息表单 -->
+        <form class="form-section" id="basicForm">
+            <h2>📋 基本信息</h2>
+
+            <div class="form-group">
+                <label for="name">姓名</label>
+                <input type="text" id="name" name="name" placeholder="请输入您的姓名">
+            </div>
+
+            <div class="form-group">
+                <label for="email">邮箱</label>
+                <input type="email" id="email" name="email" placeholder="example@email.com">
+            </div>
+
+            <div class="form-group">
+                <label for="phone">电话</label>
+                <input type="tel" id="phone" name="phone" placeholder="请输入手机号码">
+            </div>
+
+            <div class="form-group">
+                <label for="age">年龄</label>
+                <input type="number" id="age" name="age" min="1" max="150">
+            </div>
+
+            <div class="form-group">
+                <label for="birthday">生日</label>
+                <input type="date" id="birthday" name="birthday">
+            </div>
+
+            <div class="form-group">
+                <label for="website">个人网站</label>
+                <input type="url" id="website" name="website" placeholder="https://example.com">
+            </div>
+
+            <button type="submit">提交基本信息</button>
+        </form>
+
+        <!-- 地址信息表单 -->
+        <form class="form-section" id="addressForm">
+            <h2>🏠 地址信息</h2>
+
+            <div class="form-group">
+                <label for="province">省份</label>
+                <select id="province" name="province">
+                    <option value="">请选择省份</option>
+                    <option value="北京">北京</option>
+                    <option value="上海">上海</option>
+                    <option value="广东">广东</option>
+                    <option value="浙江">浙江</option>
+                    <option value="江苏">江苏</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="city">城市</label>
+                <input type="text" id="city" name="city" placeholder="请输入城市">
+            </div>
+
+            <div class="form-group">
+                <label for="address">详细地址</label>
+                <input type="text" id="address" name="address" placeholder="请输入详细地址">
+            </div>
+
+            <div class="form-group">
+                <label for="zipCode">邮政编码</label>
+                <input type="text" id="zipCode" name="zipCode" placeholder="请输入邮政编码">
+            </div>
+
+            <button type="submit">提交地址信息</button>
+        </form>
+
+        <!-- 工作信息表单 -->
+        <form class="form-section" id="workForm">
+            <h2>💼 工作信息</h2>
+
+            <div class="form-group">
+                <label for="company">公司</label>
+                <input type="text" id="company" name="company" placeholder="请输入公司名称">
+            </div>
+
+            <div class="form-group">
+                <label for="position">职位</label>
+                <input type="text" id="position" name="position" placeholder="请输入职位">
+            </div>
+
+            <div class="form-group">
+                <label for="experience">工作经验</label>
+                <select id="experience" name="experience">
+                    <option value="">请选择</option>
+                    <option value="0-1">1年以下</option>
+                    <option value="1-3">1-3年</option>
+                    <option value="3-5">3-5年</option>
+                    <option value="5-10">5-10年</option>
+                    <option value="10+">10年以上</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="remote">是否接受远程工作</label>
+                <div class="radio-group">
+                    <div class="radio-item">
+                        <input type="radio" id="remoteYes" name="remote" value="yes">
+                        <label for="remoteYes">是</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="remoteNo" name="remote" value="no">
+                        <label for="remoteNo">否</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="skills">技能标签</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="skill1" name="skills" value="JavaScript">
+                        <label for="skill1">JavaScript</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="skill2" name="skills" value="Python">
+                        <label for="skill2">Python</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="skill3" name="skills" value="Java">
+                        <label for="skill3">Java</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="skill4" name="skills" value="React">
+                        <label for="skill4">React</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="notes">备注</label>
+                <textarea id="notes" name="notes" rows="4" placeholder="请输入备注信息"></textarea>
+            </div>
+
+            <button type="submit">提交工作信息</button>
+        </form>
+    </div>
+
+    <script>
+        // 复制文本功能
+        function copyText(element) {
+            const text = element.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = element.style.backgroundColor;
+                element.style.backgroundColor = '#d4edda';
+                element.innerHTML += '\n\n✅ 已复制到剪贴板！';
+
+                setTimeout(() => {
+                    element.style.backgroundColor = originalText;
+                    element.innerHTML = text;
+                }, 2000);
+            }).catch(err => {
+                console.error('复制失败:', err);
+                alert('复制失败，请手动选择复制');
+            });
+        }
+
+        // 防止表单提交刷新页面
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                alert('表单提交成功！（这是一个测试页面，实际不会提交数据）');
+
+                // 收集表单数据
+                const formData = new FormData(form);
+                const data = Object.fromEntries(formData);
+                console.log('表单数据:', data);
+            });
+        });
+
+        // 页面加载完成后的提示
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('测试页面已加载，请安装AI Form Filler插件进行测试');
+        });
+    </script>
+</body>
+</html>
