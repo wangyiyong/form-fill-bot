@@ -1,206 +1,148 @@
+// AI Form Filler Content Script
 class AIFormFiller {
   constructor() {
-    this.modal = null;
-    this.overlay = null;
-    this.selectHint = null;
-    this.isDragging = false;
-    this.currentX = 0;
-    this.currentY = 0;
-    this.initialX = 0;
-    this.initialY = 0;
-    this.xOffset = 0;
-    this.yOffset = 0;
-    this.isSelectingForm = false;
-    this.selectedForm = null;
-    this.userText = '';
-
+    this.forms = [];
+    this.highlightedForms = [];
+    console.log('AI Form Filler Content Script 初始化');
     this.init();
   }
 
   init() {
-    this.createModal();
-    this.bindEvents();
-  }
-
-  createModal() {
-    // 创建遮罩层
-    this.overlay = document.createElement('div');
-    this.overlay.className = 'ai-form-filler-overlay';
-    document.body.appendChild(this.overlay);
-
-    // 创建主弹窗
-    this.modal = document.createElement('div');
-    this.modal.className = 'ai-form-filler-modal';
-    this.modal.innerHTML = `
-      <div class="ai-form-filler-header">
-        <h3 class="ai-form-filler-title">AI 智能表单填写</h3>
-        <button class="ai-form-filler-close" title="关闭">×</button>
-      </div>
-      <div class="ai-form-filler-body">
-        <textarea
-          class="ai-form-filler-textarea"
-          placeholder="请粘贴或输入包含表单信息的文本，例如：
-姓名：张三
-电话：13800138000
-邮箱：zhangsan@example.com
-地址：北京市朝阳区..."
-        ></textarea>
-        <div class="ai-form-filler-actions">
-          <button class="ai-form-filler-btn ai-form-filler-btn-secondary" id="ai-form-cancel">
-            取消
-          </button>
-          <button class="ai-form-filler-btn ai-form-filler-btn-primary" id="ai-form-select">
-            选择表单
-          </button>
-        </div>
-        <div id="ai-form-message"></div>
-      </div>
-    `;
-    document.body.appendChild(this.modal);
-
-    // 创建选择模式提示
-    this.selectHint = document.createElement('div');
-    this.selectHint.className = 'ai-form-select-hint';
-    this.selectHint.textContent = '请点击要填写的表单';
-    document.body.appendChild(this.selectHint);
-
-    // 获取DOM元素引用
-    this.textarea = this.modal.querySelector('.ai-form-filler-textarea');
-    this.closeBtn = this.modal.querySelector('.ai-form-filler-close');
-    this.cancelBtn = this.modal.querySelector('#ai-form-cancel');
-    this.selectBtn = this.modal.querySelector('#ai-form-select');
-    this.messageDiv = this.modal.querySelector('#ai-form-message');
-    this.header = this.modal.querySelector('.ai-form-filler-header');
+    try {
+      this.scanForms();
+      this.bindEvents();
+      console.log('AI Form Filler Content Script 初始化完成，找到表单:', this.forms.length);
+    } catch (error) {
+      console.error('AI Form Filler Content Script 初始化失败:', error);
+    }
   }
 
   bindEvents() {
-    // 弹窗事件
-    this.closeBtn.addEventListener('click', () => this.hide());
-    this.cancelBtn.addEventListener('click', () => this.hide());
-    this.overlay.addEventListener('click', () => this.hide());
-
-    // 选择表单按钮事件
-    this.selectBtn.addEventListener('click', () => this.startFormSelection());
-
-    // 拖拽功能
-    this.header.addEventListener('mousedown', (e) => this.dragStart(e));
-    document.addEventListener('mousemove', (e) => this.drag(e));
-    document.addEventListener('mouseup', () => this.dragEnd());
-
-    // 键盘事件
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (this.isSelectingForm) {
-          this.stopFormSelection();
-        } else if (this.modal.classList.contains('active')) {
-          this.hide();
-        }
-      }
-    });
-
-    // 监听来自background的消息
+    // 监听来自popup的消息
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-      if (request.action === 'toggleFiller') {
-        this.toggle();
-      }
+      console.log('Content Script 收到消息:', request.action);
+      this.handleMessage(request, sender, sendResponse);
+      return true; // 保持消息通道开放
     });
+
+    // 监听页面变化，动态更新表单列表
+    const observer = new MutationObserver(() => {
+      this.scanForms();
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+
+    console.log('消息监听器已绑定');
   }
 
-  dragStart(e) {
-    this.initialX = e.clientX - this.xOffset;
-    this.initialY = e.clientY - this.yOffset;
+  handleMessage(request, _sender, sendResponse) {
+    try {
+      console.log('处理消息:', request.action);
 
-    if (e.target === this.header) {
-      this.isDragging = true;
+      switch (request.action) {
+        case 'findForms':
+          this.findForms()
+            .then(forms => {
+              console.log('找到表单:', forms.length);
+              sendResponse({ success: true, forms });
+            })
+            .catch(error => {
+              console.error('查找表单失败:', error);
+              sendResponse({ success: false, error: error.message });
+            });
+          break;
+
+        case 'fillForm':
+          this.fillForm(request.formIndex, request.userText)
+            .then(result => {
+              console.log('表单填写完成:', result);
+              sendResponse(result);
+            })
+            .catch(error => {
+              console.error('填写表单失败:', error);
+              sendResponse({ success: false, error: error.message });
+            });
+          break;
+
+        case 'highlightForm':
+          this.highlightForm(request.formIndex);
+          sendResponse({ success: true });
+          break;
+
+        case 'stopHighlight':
+          this.stopHighlight();
+          sendResponse({ success: true });
+          break;
+
+        default:
+          console.warn('未知操作:', request.action);
+          sendResponse({ success: false, error: '未知操作: ' + request.action });
+      }
+    } catch (error) {
+      console.error('处理消息时出错:', error);
+      sendResponse({ success: false, error: error.message });
     }
   }
 
-  drag(e) {
-    if (this.isDragging) {
-      e.preventDefault();
-      this.currentX = e.clientX - this.initialX;
-      this.currentY = e.clientY - this.initialY;
-
-      this.xOffset = this.currentX;
-      this.yOffset = this.currentY;
-
-      this.modal.style.transform = `translate(calc(-50% + ${this.currentX}px), calc(-50% + ${this.currentY}px))`;
-    }
-  }
-
-  dragEnd() {
-    this.initialX = this.currentX;
-    this.initialY = this.currentY;
-    this.isDragging = false;
-  }
-
-  show() {
-    this.overlay.classList.add('active');
-    this.modal.classList.add('active');
-    this.textarea.focus();
-  }
-
-  hide() {
-    this.overlay.classList.remove('active');
-    this.modal.classList.remove('active');
-    this.stopFormSelection();
-    this.clearMessage();
-    // 重置拖拽位置
-    this.xOffset = 0;
-    this.yOffset = 0;
-    this.modal.style.transform = 'translate(-50%, -50%)';
-  }
-
-  toggle() {
-    if (this.modal.classList.contains('active')) {
-      this.hide();
-    } else {
-      this.show();
-    }
-  }
-
-  startFormSelection() {
-    const text = this.textarea.value.trim();
-    if (!text) {
-      this.showMessage('请先输入要处理的文本内容', 'error');
-      return;
-    }
-
-    this.userText = text;
-    this.isSelectingForm = true;
-
-    // 高亮所有表单
-    this.highlightForms();
-
-    // 显示选择提示
-    this.selectHint.classList.add('active');
-    this.showMessage('请点击要填写的表单', 'info');
-
-    // 添加表单点击事件监听
-    document.addEventListener('click', this.handleFormClick, true);
-  }
-
-  stopFormSelection() {
-    this.isSelectingForm = false;
-    this.selectHint.classList.remove('active');
-    this.removeFormHighlight();
-    document.removeEventListener('click', this.handleFormClick, true);
-  }
-
-  highlightForms() {
+  scanForms() {
     const forms = document.querySelectorAll('form');
-    forms.forEach(form => {
-      if (this.isFormVisible(form)) {
-        form.classList.add('ai-form-highlight');
-      }
-    });
+    this.forms = Array.from(forms).map(form => this.analyzeForm(form));
   }
 
-  removeFormHighlight() {
-    const highlighted = document.querySelectorAll('.ai-form-highlight');
-    highlighted.forEach(element => {
-      element.classList.remove('ai-form-highlight');
-    });
+  analyzeForm(form) {
+    const inputs = form.querySelectorAll('input, textarea, select');
+    const visibleInputs = Array.from(inputs).filter(input => this.isInputVisible(input));
+
+    return {
+      element: form,
+      action: form.action || '',
+      method: form.method || 'GET',
+      fieldCount: visibleInputs.length,
+      fields: visibleInputs.map(input => this.analyzeField(input)),
+      isVisible: this.isFormVisible(form)
+    };
+  }
+
+  analyzeField(input) {
+    return {
+      element: input,
+      name: input.name || input.id || '',
+      type: input.type || input.tagName.toLowerCase(),
+      label: this.getFieldLabel(input),
+      placeholder: input.placeholder || '',
+      required: input.required || false,
+      visible: this.isInputVisible(input)
+    };
+  }
+
+  getFieldLabel(input) {
+    if (input.id) {
+      const label = document.querySelector(`label[for="${input.id}"]`);
+      if (label) return label.textContent.trim();
+    }
+
+    let parent = input.parentElement;
+    while (parent) {
+      if (parent.tagName === 'LABEL') {
+        return parent.textContent.trim();
+      }
+      parent = parent.parentElement;
+    }
+
+    const prevSibling = input.previousElementSibling;
+    if (prevSibling && prevSibling.tagName === 'LABEL') {
+      return prevSibling.textContent.trim();
+    }
+
+    const nextSibling = input.nextElementSibling;
+    if (nextSibling && nextSibling.tagName === 'LABEL') {
+      return nextSibling.textContent.trim();
+    }
+
+    return '';
   }
 
   isFormVisible(form) {
@@ -213,65 +155,96 @@ class AIFormFiller {
            rect.height > 0;
   }
 
-  handleFormClick = (e) => {
-    if (!this.isSelectingForm) return;
+  isInputVisible(input) {
+    const style = window.getComputedStyle(input);
+    const rect = input.getBoundingClientRect();
 
-    let target = e.target;
-    // 查找最近的表单元素
-    while (target && target !== document) {
-      if (target.tagName === 'FORM') {
-        e.preventDefault();
-        e.stopPropagation();
+    return style.display !== 'none' &&
+           style.visibility !== 'hidden' &&
+           rect.width > 0 &&
+           rect.height > 0 &&
+           input.type !== 'hidden';
+  }
 
-        this.selectedForm = target;
-        this.stopFormSelection();
+  async findForms() {
+    this.scanForms();
+    return this.forms.filter(form => form.isVisible && form.fieldCount > 0);
+  }
 
-        // 开始处理表单
-        this.processForm();
-        return;
+  highlightForm(index) {
+    this.stopHighlight();
+
+    if (index >= 0 && index < this.forms.length) {
+      const form = this.forms[index];
+      if (form.isVisible) {
+        form.element.classList.add('ai-form-highlight');
+        this.highlightedForms.push(form.element);
+
+        form.element.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center'
+        });
       }
-      target = target.parentElement;
     }
   }
 
-  async processForm() {
+  stopHighlight() {
+    this.highlightedForms.forEach(form => {
+      form.classList.remove('ai-form-highlight');
+    });
+    this.highlightedForms = [];
+  }
+
+  async fillForm(formIndex, userText) {
     try {
-      this.showMessage('正在分析表单结构...', 'info');
-
-      // 获取表单HTML结构
-      const formHTML = this.selectedForm.outerHTML;
-
-      // 调用AI API处理
-      const result = await this.callAIAPI(this.userText, formHTML);
-
-      if (result.success) {
-        this.showMessage('正在填写表单...', 'info');
-        await this.fillForm(result.data);
-        this.showMessage('表单填写完成！', 'success');
-
-        // 3秒后自动关闭
-        setTimeout(() => {
-          this.hide();
-        }, 3000);
-      } else {
-        this.showMessage(`处理失败：${result.error}`, 'error');
+      if (formIndex < 0 || formIndex >= this.forms.length) {
+        throw new Error('无效的表单索引');
       }
+
+      const formData = this.forms[formIndex];
+      if (!formData.isVisible) {
+        throw new Error('选择的表单不可见');
+      }
+
+      this.highlightForm(formIndex);
+
+      const formHTML = formData.element.outerHTML;
+      const aiResult = await this.callAIAPI(userText, formHTML);
+
+      if (!aiResult.success) {
+        throw new Error(aiResult.error);
+      }
+
+      const fillResult = await this.fillFormData(formData.element, aiResult.data);
+
+      setTimeout(() => {
+        this.stopHighlight();
+      }, 3000);
+
+      return {
+        success: true,
+        filledFields: fillResult.filledFields,
+        errors: fillResult.errors,
+        totalFields: formData.fieldCount
+      };
+
     } catch (error) {
-      console.error('处理表单时出错:', error);
-      this.showMessage('处理表单时出现错误，请稍后重试', 'error');
+      console.error('填写表单失败:', error);
+      return {
+        success: false,
+        error: error.message
+      };
     }
   }
 
   async callAIAPI(userText, formHTML) {
     try {
-      // 首先从存储中获取API密钥
       const { apiKey } = await this.getStorageData(['apiKey']);
 
       if (!apiKey) {
         throw new Error('未配置API密钥，请在插件设置中添加DeepSeek API密钥');
       }
 
-      // 构建API请求
       const prompt = this.buildPrompt(userText, formHTML);
 
       const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
@@ -304,8 +277,6 @@ class AIFormFiller {
 
       const data = await response.json();
       const content = data.choices[0].message.content;
-
-      // 尝试解析JSON响应
       const fieldData = this.parseAIResponse(content);
 
       return {
@@ -334,26 +305,20 @@ ${formHTML}
 请返回一个JSON对象，格式如下：
 {
   "字段名1": "值1",
-  "字段名2": "值2",
-  ...
+  "字段名2": "值2"
 }
 
 注意：
 1. 字段名应该与表单中的label、name、placeholder或其他标识符匹配
 2. 值应该是从用户文本中提取的相应信息
 3. 如果某个字段在文本中没有找到对应信息，不要包含该字段
-4. 只返回JSON，不要包含其他文字或解释
-5. 处理日期、电话、邮箱等格式时要标准化
-6. 对于单选框和复选框，返回对应的value值
-7. 对于下拉框，返回对应的option值`;
+4. 只返回JSON，不要包含其他文字或解释`;
   }
 
   parseAIResponse(content) {
     try {
-      // 尝试直接解析JSON
       return JSON.parse(content);
     } catch (error) {
-      // 如果直接解析失败，尝试提取JSON部分
       const jsonMatch = content.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         try {
@@ -366,40 +331,30 @@ ${formHTML}
     }
   }
 
-  async getStorageData(keys) {
-    return new Promise((resolve) => {
-      chrome.storage.sync.get(keys, (result) => resolve(result));
-    });
-  }
-
-  async fillForm(fieldData) {
-    if (!this.selectedForm || !fieldData) {
-      throw new Error('表单或数据为空');
-    }
-
-    const form = this.selectedForm;
+  async fillFormData(form, fieldData) {
     const filledFields = [];
     const errors = [];
 
     try {
-      // 获取表单中所有的输入字段
       const inputs = form.querySelectorAll('input, textarea, select');
 
       for (const input of inputs) {
-        const fieldName = this.getFieldIdentifier(input);
-        const value = this.findMatchingValue(fieldName, fieldData);
+        if (!this.isInputVisible(input)) continue;
 
-        if (value !== null) {
-          try {
+        try {
+          const fieldName = this.getFieldIdentifier(input);
+          const value = this.findMatchingValue(fieldName, fieldData);
+
+          if (value !== null) {
             await this.fillInput(input, value);
             filledFields.push(fieldName);
-          } catch (error) {
-            errors.push(`字段 ${fieldName} 填写失败: ${error.message}`);
           }
+        } catch (error) {
+          const fieldName = this.getFieldIdentifier(input);
+          errors.push(`字段 ${fieldName} 填写失败: ${error.message}`);
         }
       }
 
-      // 触发change事件，确保表单验证和框架能够检测到变化
       this.dispatchFormEvents(form);
 
       return {
@@ -414,7 +369,6 @@ ${formHTML}
   }
 
   getFieldIdentifier(input) {
-    // 尝试多种方式获取字段标识符
     const candidates = [
       input.name,
       input.id,
@@ -425,60 +379,25 @@ ${formHTML}
       input.getAttribute('title')
     ];
 
-    // 查找相关的label文本
-    const label = this.findLabelForInput(input);
+    const label = this.getFieldLabel(input);
     if (label) {
-      candidates.push(label.textContent.trim());
+      candidates.push(label.trim());
     }
 
-    // 返回第一个非空值
     for (const candidate of candidates) {
       if (candidate && candidate.trim()) {
         return candidate.trim();
       }
     }
 
-    // 如果都没有，返回type作为后备
     return input.type || 'unknown';
   }
 
-  findLabelForInput(input) {
-    // 通过for属性查找label
-    if (input.id) {
-      const label = document.querySelector(`label[for="${input.id}"]`);
-      if (label) return label;
-    }
-
-    // 查找包含该输入框的label
-    let parent = input.parentElement;
-    while (parent) {
-      if (parent.tagName === 'LABEL') {
-        return parent;
-      }
-      parent = parent.parentElement;
-    }
-
-    // 查找前面或后面的兄弟label元素
-    const prevSibling = input.previousElementSibling;
-    if (prevSibling && prevSibling.tagName === 'LABEL') {
-      return prevSibling;
-    }
-
-    const nextSibling = input.nextElementSibling;
-    if (nextSibling && nextSibling.tagName === 'LABEL') {
-      return nextSibling;
-    }
-
-    return null;
-  }
-
   findMatchingValue(fieldName, fieldData) {
-    // 直接匹配
     if (fieldData[fieldName] !== undefined) {
       return fieldData[fieldName];
     }
 
-    // 模糊匹配（忽略大小写和空格）
     const normalizedField = fieldName.toLowerCase().replace(/\s+/g, '');
 
     for (const [key, value] of Object.entries(fieldData)) {
@@ -488,12 +407,10 @@ ${formHTML}
         return value;
       }
 
-      // 模糊匹配（包含关系）
       if (normalizedKey.includes(normalizedField) || normalizedField.includes(normalizedKey)) {
         return value;
       }
 
-      // 常见字段名映射
       const mappings = {
         'name': ['姓名', '名字', '名称'],
         'email': ['邮箱', '电子邮件', 'email地址'],
@@ -506,7 +423,7 @@ ${formHTML}
         'position': ['职位', '岗位']
       };
 
-      for (const [standard, variations] of Object.entries(mappings)) {
+      for (const [_standard, variations] of Object.entries(mappings)) {
         if (variations.includes(normalizedField) && variations.some(v => normalizedKey.includes(v))) {
           return value;
         }
@@ -521,51 +438,50 @@ ${formHTML}
 
   async fillInput(input, value) {
     if (input.tagName === 'SELECT') {
-      // 处理下拉选择框
-      const options = input.querySelectorAll('option');
-      let optionFound = false;
+      this.fillSelect(input, value);
+    } else if (input.tagName === 'TEXTAREA') {
+      input.value = value;
+      this.triggerInputEvents(input);
+    } else {
+      this.fillInputElement(input, value);
+    }
+  }
 
+  fillSelect(select, value) {
+    const options = select.querySelectorAll('option');
+    let optionFound = false;
+
+    for (const option of options) {
+      const optionText = option.textContent.trim();
+      const optionValue = option.value;
+
+      if (optionValue === value ||
+          optionText === value ||
+          optionValue.toLowerCase() === value.toLowerCase() ||
+          optionText.toLowerCase() === value.toLowerCase()) {
+        option.selected = true;
+        this.triggerInputEvents(select);
+        optionFound = true;
+        break;
+      }
+    }
+
+    if (!optionFound) {
+      const searchValue = value.toLowerCase();
       for (const option of options) {
-        const optionText = option.textContent.trim();
-        const optionValue = option.value;
+        const optionText = option.textContent.toLowerCase();
+        const optionValue = option.value.toLowerCase();
 
-        // 尝试匹配value或显示文本
-        if (optionValue === value ||
-            optionText === value ||
-            optionValue.toLowerCase() === value.toLowerCase() ||
-            optionText.toLowerCase() === value.toLowerCase()) {
+        if (optionText.includes(searchValue) || optionValue.includes(searchValue)) {
           option.selected = true;
-          this.triggerInputEvents(input);
-          optionFound = true;
+          this.triggerInputEvents(select);
           break;
         }
       }
-
-      // 如果没有找到精确匹配，尝试模糊匹配
-      if (!optionFound) {
-        const searchValue = value.toLowerCase();
-        for (const option of options) {
-          const optionText = option.textContent.toLowerCase();
-          const optionValue = option.value.toLowerCase();
-
-          if (optionText.includes(searchValue) || optionValue.includes(searchValue)) {
-            option.selected = true;
-            this.triggerInputEvents(input);
-            break;
-          }
-        }
-      }
-
-      return;
     }
+  }
 
-    if (input.tagName === 'TEXTAREA') {
-      // 处理文本域
-      input.value = value;
-      this.triggerInputEvents(input);
-      return;
-    }
-
+  fillInputElement(input, value) {
     switch (input.type) {
       case 'text':
       case 'email':
@@ -584,71 +500,22 @@ ${formHTML}
         break;
 
       case 'radio':
-        // 对于单选框，尝试匹配value
-        const radios = input.form?.querySelectorAll(`input[type="radio"][name="${input.name}"]`) ||
-                      [input];
-        let radioFound = false;
-
-        for (const radio of radios) {
-          if (radio.value === value || radio.value.toLowerCase() === value.toLowerCase()) {
-            radio.checked = true;
-            this.triggerInputEvents(radio);
-            radioFound = true;
-            break;
-          }
-        }
-
-        // 如果没有找到匹配的value，尝试匹配显示文本
-        if (!radioFound) {
-          for (const radio of radios) {
-            const label = this.findLabelForInput(radio);
-            if (label && label.textContent.trim() === value) {
-              radio.checked = true;
-              this.triggerInputEvents(radio);
-              break;
-            }
-          }
-        }
+        this.fillRadio(input, value);
         break;
 
       case 'checkbox':
-        // 对于复选框，如果值是布尔值或"是/否"
-        const boolValue = this.parseBooleanValue(value);
-        if (boolValue !== null) {
-          input.checked = boolValue;
-          this.triggerInputEvents(input);
-        } else {
-          // 如果是多个值的数组，处理多选复选框
-          if (Array.isArray(value)) {
-            const checkboxes = input.form?.querySelectorAll(`input[type="checkbox"][name="${input.name}"]`) ||
-                               [input];
-
-            for (const checkbox of checkboxes) {
-              if (value.includes(checkbox.value) ||
-                  value.some(v => v.toLowerCase() === checkbox.value.toLowerCase())) {
-                checkbox.checked = true;
-                this.triggerInputEvents(checkbox);
-              }
-            }
-          }
-        }
+        this.fillCheckbox(input, value);
         break;
 
       case 'file':
-        // 文件类型无法自动填充
-        console.warn('文件输入框无法自动填充');
-        break;
-
       case 'hidden':
       case 'submit':
       case 'button':
       case 'reset':
       case 'image':
-        // 这些类型不需要填充
         break;
 
       default:
-        // 未知类型，尝试设置value
         if (input.value !== undefined) {
           input.value = value;
           this.triggerInputEvents(input);
@@ -656,12 +523,55 @@ ${formHTML}
     }
   }
 
+  fillRadio(input, value) {
+    const radios = input.form?.querySelectorAll(`input[type="radio"][name="${input.name}"]`) || [input];
+    let radioFound = false;
+
+    for (const radio of radios) {
+      if (radio.value === value || radio.value.toLowerCase() === value.toLowerCase()) {
+        radio.checked = true;
+        this.triggerInputEvents(radio);
+        radioFound = true;
+        break;
+      }
+    }
+
+    if (!radioFound) {
+      for (const radio of radios) {
+        const label = this.getFieldLabel(radio);
+        if (label && label.trim() === value) {
+          radio.checked = true;
+          this.triggerInputEvents(radio);
+          break;
+        }
+      }
+    }
+  }
+
+  fillCheckbox(input, value) {
+    const boolValue = this.parseBooleanValue(value);
+    if (boolValue !== null) {
+      input.checked = boolValue;
+      this.triggerInputEvents(input);
+    } else if (Array.isArray(value)) {
+      const checkboxes = input.form?.querySelectorAll(`input[type="checkbox"][name="${input.name}"]`) || [input];
+
+      for (const checkbox of checkboxes) {
+        if (value.includes(checkbox.value) ||
+            value.some(v => v.toLowerCase() === checkbox.value.toLowerCase())) {
+          checkbox.checked = true;
+          this.triggerInputEvents(checkbox);
+        }
+      }
+    }
+  }
+
   parseBooleanValue(value) {
     if (typeof value === 'boolean') return value;
 
     const stringValue = String(value).toLowerCase().trim();
-    const trueValues = ['true', '1', 'yes', 'y', '是', 'true', 't', 'on', '✓'];
-    const falseValues = ['false', '0', 'no', 'n', '否', 'false', 'f', 'off', '✗'];
+    const trueValues = ['true', '1', 'yes', 'y', '是', 't', 'on', '✓'];
+    const falseValues = ['false', '0', 'no', 'n', '否', 'f', 'off', '✗'];
 
     if (trueValues.includes(stringValue)) return true;
     if (falseValues.includes(stringValue)) return false;
@@ -670,7 +580,6 @@ ${formHTML}
   }
 
   triggerInputEvents(input) {
-    // 触发常用的事件，确保各种框架和验证都能检测到变化
     const events = ['input', 'change', 'blur'];
     events.forEach(eventType => {
       input.dispatchEvent(new Event(eventType, { bubbles: true, cancelable: true }));
@@ -678,11 +587,8 @@ ${formHTML}
   }
 
   dispatchFormEvents(form) {
-    // 触发表单级别的事件
     form.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
-    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true, cancelable: false }));
 
-    // 延迟触发，确保所有字段更新完成
     setTimeout(() => {
       form.dispatchEvent(new CustomEvent('formFilled', {
         bubbles: true,
@@ -691,39 +597,52 @@ ${formHTML}
     }, 100);
   }
 
-  showMessage(text, type = 'info') {
-    this.messageDiv.className = '';
-
-    let className = '';
-    switch (type) {
-      case 'error':
-        className = 'ai-form-filler-error';
-        break;
-      case 'success':
-        className = 'ai-form-filler-success';
-        break;
-      default:
-        className = 'ai-form-filler-info';
-    }
-
-    this.messageDiv.className = className;
-    this.messageDiv.textContent = text;
-  }
-
-  clearMessage() {
-    this.messageDiv.className = '';
-    this.messageDiv.textContent = '';
+  async getStorageData(keys) {
+    return new Promise((resolve) => {
+      chrome.storage.sync.get(keys, (result) => resolve(result));
+    });
   }
 }
 
-// 初始化插件
-let aiFormFiller = null;
+// 添加CSS样式
+const style = document.createElement('style');
+style.textContent = `
+.ai-form-highlight {
+  outline: 3px solid #667eea !important;
+  outline-offset: 2px !important;
+  background-color: rgba(102, 126, 234, 0.1) !important;
+  position: relative !important;
+  animation: aiFormPulse 2s ease-in-out infinite !important;
+}
 
-// 确保页面加载完成后再初始化
+@keyframes aiFormPulse {
+  0%, 100% { outline-color: #667eea !important; }
+  50% { outline-color: #764ba2 !important; }
+}
+
+.ai-form-highlight::before {
+  content: '🤖 AI正在填写此表单';
+  position: absolute;
+  top: -35px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #667eea;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 10000;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+`;
+document.head.appendChild(style);
+
+// 初始化
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    aiFormFiller = new AIFormFiller();
+    new AIFormFiller();
   });
 } else {
-  aiFormFiller = new AIFormFiller();
+  new AIFormFiller();
 }

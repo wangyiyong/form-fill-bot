@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Form Filler - 调试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .debug-info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        form {
+            background: #f9f9f9;
+            padding: 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 AI Form Filler 调试页面</h1>
+
+        <div class="debug-info">
+            <strong>调试步骤：</strong>
+            <ol>
+                <li>打开浏览器开发者工具（F12）</li>
+                <li>查看Console标签页的日志</li>
+                <li>点击插件图标，尝试"查找表单"功能</li>
+                <li>观察控制台输出的详细信息</li>
+            </ol>
+        </div>
+
+        <div class="status info" id="status">
+            <strong>状态：</strong> 等待插件初始化...
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>📝 测试表单 1</h2>
+        <form id="testForm1">
+            <div class="form-group">
+                <label for="name">姓名：</label>
+                <input type="text" id="name" name="name" placeholder="请输入姓名">
+            </div>
+            <div class="form-group">
+                <label for="email">邮箱：</label>
+                <input type="email" id="email" name="email" placeholder="请输入邮箱">
+            </div>
+            <div class="form-group">
+                <label for="phone">电话：</label>
+                <input type="tel" id="phone" name="phone" placeholder="请输入电话">
+            </div>
+            <button type="submit">提交表单1</button>
+        </form>
+    </div>
+
+    <div class="container">
+        <h2>📝 测试表单 2</h2>
+        <form id="testForm2">
+            <div class="form-group">
+                <label for="company">公司：</label>
+                <input type="text" id="company" name="company" placeholder="请输入公司名称">
+            </div>
+            <div class="form-group">
+                <label for="position">职位：</label>
+                <input type="text" id="position" name="position" placeholder="请输入职位">
+            </div>
+            <div class="form-group">
+                <label for="city">城市：</label>
+                <select id="city" name="city">
+                    <option value="">请选择城市</option>
+                    <option value="北京">北京</option>
+                    <option value="上海">上海</option>
+                    <option value="广州">广州</option>
+                    <option value="深圳">深圳</option>
+                </select>
+            </div>
+            <button type="submit">提交表单2</button>
+        </form>
+    </div>
+
+    <div class="container">
+        <h2>📝 测试表单 3（复杂表单）</h2>
+        <form id="testForm3">
+            <div class="form-group">
+                <label for="fullName">全名：</label>
+                <input type="text" id="fullName" name="full_name" placeholder="请输入全名">
+            </div>
+            <div class="form-group">
+                <label>性别：</label>
+                <input type="radio" id="male" name="gender" value="male">
+                <label for="male">男</label>
+                <input type="radio" id="female" name="gender" value="female">
+                <label for="female">女</label>
+            </div>
+            <div class="form-group">
+                <label for="address">地址：</label>
+                <textarea id="address" name="address" rows="3" placeholder="请输入详细地址"></textarea>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="agree" name="agree" value="yes">
+                    我同意条款和条件
+                </label>
+            </div>
+            <button type="submit">提交表单3</button>
+        </form>
+    </div>
+
+    <div class="container">
+        <h2>🧪 测试工具</h2>
+        <button onclick="checkContentScript()">检查Content Script</button>
+        <button onclick="listForms()">列出所有表单</button>
+        <button onclick="testPlugin()">测试插件通信</button>
+        <div id="debugOutput"></div>
+    </div>
+
+    <script>
+        // 检查Content Script是否加载
+        function checkContentScript() {
+            const status = document.getElementById('status');
+            const output = document.getElementById('debugOutput');
+
+            if (typeof chrome !== 'undefined' && chrome.runtime) {
+                status.innerHTML = '<strong>状态：</strong> Chrome API 可用';
+                status.className = 'status success';
+
+                // 尝试向content script发送消息
+                chrome.runtime.sendMessage({action: 'ping'}, (response) => {
+                    if (chrome.runtime.lastError) {
+                        output.innerHTML = 'Content Script 未响应: ' + chrome.runtime.lastError.message;
+                        output.className = 'status error';
+                    } else {
+                        output.innerHTML = 'Content Script 响应正常: ' + JSON.stringify(response);
+                        output.className = 'status success';
+                    }
+                });
+            } else {
+                status.innerHTML = '<strong>状态：</strong> Chrome API 不可用';
+                status.className = 'status error';
+            }
+        }
+
+        // 列出页面中的所有表单
+        function listForms() {
+            const forms = document.querySelectorAll('form');
+            const output = document.getElementById('debugOutput');
+
+            let html = `<h3>找到 ${forms.length} 个表单：</h3>`;
+            forms.forEach((form, index) => {
+                const inputs = form.querySelectorAll('input, select, textarea');
+                html += `<div style="background: #f9f9f9; padding: 10px; margin: 10px 0; border-left: 3px solid #2196f3;">`;
+                html += `<strong>表单 ${index + 1}</strong> (ID: ${form.id || '无'}, Class: ${form.className || '无'})<br>`;
+                html += `输入字段数量: ${inputs.length}<br>`;
+                html += `表单动作: ${form.action || '无'}<br>`;
+                html += `表单方法: ${form.method || 'GET'}`;
+                html += `</div>`;
+            });
+
+            output.innerHTML = html;
+        }
+
+        // 测试插件通信
+        function testPlugin() {
+            const output = document.getElementById('debugOutput');
+            output.innerHTML = '正在测试插件通信...';
+
+            // 这里可以添加更多的测试逻辑
+            setTimeout(() => {
+                output.innerHTML = '请查看控制台输出获取详细信息';
+            }, 1000);
+        }
+
+        // 页面加载完成后的检查
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('调试页面加载完成');
+            listForms();
+
+            // 防止表单提交
+            document.querySelectorAll('form').forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    alert('表单提交被阻止（调试模式）');
+                    console.log('表单数据:', new FormData(form));
+                });
+            });
+        });
+
+        // 监听来自插件的消息
+        if (typeof chrome !== 'undefined' && chrome.runtime) {
+            chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+                console.log('收到插件消息:', request);
+                sendResponse({status: 'received'});
+            });
+        }
+    </script>
+</body>
+</html>

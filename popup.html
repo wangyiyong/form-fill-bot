@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Form Filler</title>
+    <link rel="stylesheet" href="src/css/popup.css">
+</head>
+<body>
+    <div class="popup-container">
+        <header class="popup-header">
+            <h2>🤖 AI 表单填写</h2>
+            <div class="api-status" id="apiStatus">
+                <span class="status-dot"></span>
+                <span class="status-text">检查API状态...</span>
+            </div>
+        </header>
+
+        <main class="popup-main">
+            <!-- 输入区域 -->
+            <div class="input-section">
+                <label for="userText">请输入或粘贴要填写的文本信息：</label>
+                <textarea
+                    id="userText"
+                    placeholder="例如：
+姓名：张三
+电话：13800138000
+邮箱：zhangsan@example.com
+地址：北京市朝阳区..."
+                    rows="6"
+                ></textarea>
+            </div>
+
+            <!-- 操作区域 -->
+            <div class="action-section">
+                <button id="startFilling" class="btn btn-primary" disabled>
+                    <span class="btn-text">选择表单并填写</span>
+                    <span class="btn-loading" style="display: none;">
+                        <span class="spinner"></span>
+                        处理中...
+                    </span>
+                </button>
+
+                <button id="findForms" class="btn btn-secondary">
+                    🔍 查找页面表单
+                </button>
+            </div>
+
+            <!-- 表单列表区域 -->
+            <div class="forms-section" id="formsSection" style="display: none;">
+                <h3>找到的表单：</h3>
+                <div class="forms-list" id="formsList">
+                    <!-- 动态生成表单列表 -->
+                </div>
+            </div>
+
+            <!-- 消息提示区域 -->
+            <div class="message-section" id="messageSection" style="display: none;">
+                <div class="message" id="message"></div>
+            </div>
+
+            <!-- 配置链接 -->
+            <div class="config-section">
+                <a href="#" id="optionsLink">⚙️ 设置</a>
+                <a href="#" id="helpLink">❓ 帮助</a>
+            </div>
+        </main>
+
+        <footer class="popup-footer">
+            <div class="current-tab">
+                <span id="currentDomain">当前页面：检测中...</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="src/js/popup.js"></script>
+</body>
+</html>
