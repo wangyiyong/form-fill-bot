@@ -179,21 +179,6 @@
   }
 }
 
-.ai-form-highlight::before {
-  content: '🤖 AI正在填写此表单';
-  position: absolute;
-  top: -35px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #667eea;
-  color: white;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-  z-index: 10000;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-}
 
 /* 选择模式提示 */
 .ai-form-select-hint {

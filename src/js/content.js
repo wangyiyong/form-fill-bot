@@ -637,39 +637,7 @@ ${formHTML}
   }
 }
 
-// 添加CSS样式
-const style = document.createElement('style');
-style.textContent = `
-.ai-form-highlight {
-  outline: 3px solid #667eea !important;
-  outline-offset: 2px !important;
-  background-color: rgba(102, 126, 234, 0.1) !important;
-  position: relative !important;
-  animation: aiFormPulse 2s ease-in-out infinite !important;
-}
-
-@keyframes aiFormPulse {
-  0%, 100% { outline-color: #667eea !important; }
-  50% { outline-color: #764ba2 !important; }
-}
-
-.ai-form-highlight::before {
-  content: '🤖 AI正在填写此表单';
-  position: absolute;
-  top: -35px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #667eea;
-  color: white;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 12px;
-  white-space: nowrap;
-  z-index: 10000;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-}
-`;
-document.head.appendChild(style);
+// CSS样式已移至独立文件 content.css
 
 // 初始化
 if (document.readyState === 'loading') {
