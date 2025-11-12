@@ -230,13 +230,18 @@ class AIFormFiller {
 
   async fillForm(formIndex, userText) {
     try {
+      // 重新扫描表单以获取最新状态
+      this.scanForms();
+
       if (formIndex < 0 || formIndex >= this.forms.length) {
         throw new Error('无效的表单索引');
       }
 
       const formData = this.forms[formIndex];
-      if (!formData.isVisible) {
-        throw new Error('选择的表单不可见');
+
+      // 放宽可见性检查，只要表单元素存在就允许填写
+      if (!formData.element || formData.element.tagName !== 'FORM') {
+        throw new Error('选择的表单不存在或已损坏');
       }
 
       this.highlightForm(formIndex);
