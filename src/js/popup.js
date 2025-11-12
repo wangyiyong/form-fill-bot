@@ -164,8 +164,7 @@ class PopupController {
           <span class="form-item-count">${form.fieldCount} 个字段</span>
         </div>
         <div class="form-item-details">
-          ${form.action ? `Action: ${form.action}` : '默认提交'}
-          ${form.method ? ` | Method: ${form.method}` : ''}
+          ${form.action || ''}
         </div>
       </div>
     `).join('');

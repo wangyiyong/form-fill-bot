@@ -96,9 +96,42 @@ class AIFormFiller {
     const inputs = form.querySelectorAll('input, textarea, select');
     const visibleInputs = Array.from(inputs).filter(input => this.isInputVisible(input));
 
+    // 提取表单字段名称，逗号分隔
+    const fieldNames = visibleInputs.map(input => {
+      // 优先使用更友好的字段名
+      const label = this.getFieldLabel(input);
+      if (label && label.trim()) {
+        return label.trim();
+      }
+
+      // 然后使用name或id
+      if (input.name && input.name.trim()) {
+        return input.name.trim();
+      }
+
+      if (input.id && input.id.trim()) {
+        return input.id.trim();
+      }
+
+      // 使用data属性
+      const dataName = input.getAttribute('data-name') || input.getAttribute('data-field');
+      if (dataName && dataName.trim()) {
+        return dataName.trim();
+      }
+
+      // 最后使用placeholder或type
+      if (input.placeholder && input.placeholder.trim()) {
+        return input.placeholder.trim();
+      }
+
+      return input.type || 'unknown';
+    }).filter(name => name && name.trim() && name !== 'hidden' && name !== 'submit')
+      .slice(0, 5) // 限制显示前5个字段，避免过长
+      .join(',');
+
     return {
       element: form,
-      action: form.action || '',
+      action: fieldNames || '无字段',
       method: form.method || 'GET',
       fieldCount: visibleInputs.length,
       fields: visibleInputs.map(input => this.analyzeField(input)),
