@@ -174,14 +174,21 @@ class PopupController {
       item.addEventListener('click', async () => {
         const index = parseInt(item.dataset.index);
 
-        // 先清除之前的高亮
-        await this.sendMessageToContent({ action: 'stopHighlight' });
+        // 检查是否点击了已选中的表单
+        if (this.selectedForm && this.forms[index] === this.selectedForm) {
+          // 取消选择
+          await this.sendMessageToContent({ action: 'stopHighlight' });
+          this.deselectForm();
+        } else {
+          // 先清除之前的高亮
+          await this.sendMessageToContent({ action: 'stopHighlight' });
 
-        // 高亮当前选中的表单
-        await this.sendMessageToContent({ action: 'highlightForm', formIndex: index });
+          // 高亮当前选中的表单
+          await this.sendMessageToContent({ action: 'highlightForm', formIndex: index });
 
-        // 选择表单
-        this.selectForm(index);
+          // 选择表单
+          this.selectForm(index);
+        }
       });
     });
   }
@@ -200,6 +207,19 @@ class PopupController {
     }
 
     // 启用填写按钮
+    this.validateInput();
+  }
+
+  deselectForm() {
+    // 移除所有选择状态
+    document.querySelectorAll('.form-item').forEach(item => {
+      item.classList.remove('selected');
+    });
+
+    // 清空选中的表单
+    this.selectedForm = null;
+
+    // 更新按钮状态
     this.validateInput();
   }
 
