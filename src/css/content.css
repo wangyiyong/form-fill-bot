@@ -160,9 +160,9 @@
 
 /* 表单高亮样式 */
 .ai-form-highlight {
-  outline: 3px solid #667eea !important;
+  outline: 3px solid #ff6b6b !important;
   outline-offset: 2px !important;
-  background-color: rgba(102, 126, 234, 0.1) !important;
+  background-color: rgba(255, 107, 107, 0.1) !important;
   cursor: pointer !important;
   position: relative !important;
   animation: aiFormPulse 2s ease-in-out infinite !important;
@@ -170,12 +170,12 @@
 
 @keyframes aiFormPulse {
   0%, 100% {
-    outline-color: #667eea !important;
-    box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4) !important;
+    outline-color: #ff6b6b !important;
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4) !important;
   }
   50% {
-    outline-color: #764ba2 !important;
-    box-shadow: 0 0 0 8px rgba(102, 126, 234, 0) !important;
+    outline-color: #ff5252 !important;
+    box-shadow: 0 0 0 8px rgba(255, 107, 107, 0) !important;
   }
 }
 
