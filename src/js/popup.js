@@ -171,8 +171,16 @@ class PopupController {
 
     // 绑定表单选择事件
     formsList.querySelectorAll('.form-item').forEach(item => {
-      item.addEventListener('click', () => {
+      item.addEventListener('click', async () => {
         const index = parseInt(item.dataset.index);
+
+        // 先清除之前的高亮
+        await this.sendMessageToContent({ action: 'stopHighlight' });
+
+        // 高亮当前选中的表单
+        await this.sendMessageToContent({ action: 'highlightForm', formIndex: index });
+
+        // 选择表单
         this.selectForm(index);
       });
     });
